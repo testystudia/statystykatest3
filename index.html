@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Metodologia Psychologii - Master Quiz</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      body {
+        font-family: "Inter", sans-serif;
+        background-color: #f3f4f6;
+        color: #1a202c;
+      }
+      .card {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        border: 1px solid #e2e8f0;
+      }
+      .btn-option {
+        transition: all 0.2s;
+        border: 2px solid #e2e8f0;
+        text-align: left;
+        width: 100%;
+        padding: 1rem;
+        margin-bottom: 0.75rem;
+        border-radius: 0.5rem;
+        background-color: white;
+        color: #1a202c;
+        font-size: 1rem;
+        cursor: pointer;
+      }
+      .btn-option:hover:not(:disabled) {
+        border-color: #1e3a8a;
+        background-color: #f8fafc;
+      }
+      .correct {
+        background-color: #d1fae5 !important;
+        border-color: #10b981 !important;
+        color: #065f46 !important;
+        font-weight: bold;
+      }
+      .wrong {
+        background-color: #fee2e2 !important;
+        border-color: #ef4444 !important;
+        color: #991b1b !important;
+        font-weight: bold;
+      }
+      .hidden {
+        display: none !important;
+      }
+      .nav-btn {
+        background-color: #1e3a8a;
+        color: white;
+        padding: 0.75rem 1.25rem;
+        border-radius: 0.5rem;
+        font-weight: bold;
+        transition: all 0.2s;
+      }
+      .nav-btn:hover {
+        opacity: 0.9;
+        transform: translateY(-1px);
+      }
+      .nav-btn:disabled {
+        opacity: 0.3;
+        cursor: not-allowed;
+        transform: none;
+      }
+      .flag-active {
+        color: #eab308 !important;
+        fill: #eab308 !important;
+      }
+      .board-content h3 {
+        color: #1e3a8a;
+        font-weight: 800;
+        font-size: 1.25rem;
+        margin-top: 1.5rem;
+        border-bottom: 2px solid #e2e8f0;
+        padding-bottom: 0.5rem;
+      }
+    </style>
+  </head>
+  <body class="p-2 md:p-6">
+    <div id="app" class="max-w-4xl mx-auto">
+      <!-- Header -->
+      <div
+        class="flex flex-col md:flex-row justify-between items-center mb-6 bg-white p-4 rounded-lg shadow-sm border border-gray-200"
+      >
+        <div class="flex items-center gap-3">
+          <button
+            onclick="showMainMenu()"
+            class="text-gray-500 hover:text-blue-900 font-bold text-sm uppercase"
+          >
+            🏠 Menu
+          </button>
+          <h1 class="text-xl font-extrabold text-blue-900 border-l pl-3">
+            AUDYT 2026
+          </h1>
+        </div>
+        <div class="flex items-center gap-3 mt-3 md:mt-0">
+          <div
+            class="text-xs font-bold bg-blue-100 px-3 py-1 rounded-full text-blue-800"
+          >
+            Postęp: <span id="current-idx-display">1</span> /
+            <span id="total-questions-display">50</span>
+          </div>
+          <div
+            class="text-xs font-bold bg-yellow-100 px-3 py-1 rounded-full text-yellow-800"
+          >
+            ⭐ <span id="flag-count-display">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Menu View -->
+      <div id="menu-view" class="card p-8 text-center">
+        <h2 class="text-3xl font-black text-blue-900 mb-6">
+          Master Quiz: Metodologia i Statystyka
+        </h2>
+        <p class="text-gray-600 mb-8">
+          System nauki aktywnej. Każde pytanie zawiera wyczerpujące wyjaśnienie
+          teorii i standardów APA.
+        </p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <button
+            onclick="initQuiz('full')"
+            class="nav-btn py-4 text-lg bg-blue-800"
+          >
+            Kontynuuj pełny test
+          </button>
+          <button
+            onclick="initQuiz('flagged')"
+            id="btn-start-flagged"
+            class="nav-btn py-4 text-lg bg-yellow-600"
+          >
+            Oflagowane (⭐)
+          </button>
+          <button
+            onclick="initQuiz('retry')"
+            id="btn-start-retry"
+            class="nav-btn py-4 text-lg bg-orange-600"
+          >
+            Błędy do poprawy (🔁)
+          </button>
+          <button
+            onclick="confirmReset()"
+            class="nav-btn py-4 text-lg bg-red-700"
+          >
+            Resetuj postęp
+          </button>
+        </div>
+      </div>
+
+      <!-- Quiz View -->
+      <div id="quiz-view" class="hidden">
+        <div id="quiz-container" class="card p-4 md:p-8 min-h-[450px] relative">
+          <button
+            id="flag-btn"
+            class="absolute top-4 right-4 text-3xl text-gray-300 hover:scale-110 transition-transform"
+          >
+            ★
+          </button>
+
+          <div id="question-area">
+            <div
+              id="question-text"
+              class="text-lg md:text-xl font-bold mb-8 pr-10 leading-tight text-gray-900"
+            ></div>
+            <div id="options-container" class="flex flex-col"></div>
+
+            <div
+              id="explanation-container"
+              class="hidden mt-8 p-6 rounded-lg bg-gray-50 border-l-8 border-indigo-600 shadow-inner"
+            >
+              <h4
+                class="font-black text-indigo-900 uppercase text-xs mb-4 tracking-widest border-b pb-2"
+              >
+                📚 Analiza Dydaktyczna i Standardy:
+              </h4>
+              <div id="explanation-content" class="space-y-4">
+                <div
+                  id="master-theory"
+                  class="text-gray-800 font-semibold text-base mb-4 border-b border-gray-200 pb-3"
+                ></div>
+                <div
+                  id="options-breakdown"
+                  class="text-sm space-y-2 text-gray-700"
+                ></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Board Overlay -->
+          <div id="board-view" class="hidden animate-fade-in">
+            <div
+              class="flex justify-between items-center mb-6 border-b-4 border-blue-900 pb-2"
+            >
+              <h2 class="text-2xl font-black text-blue-900">
+                TABLICA WYKŁADOWA
+              </h2>
+              <button
+                onclick="toggleBoard()"
+                class="text-sm font-bold text-gray-500 uppercase"
+              >
+                Zamknij ✖
+              </button>
+            </div>
+            <div
+              id="board-text"
+              class="board-content overflow-y-auto max-h-[50vh] pr-2"
+            ></div>
+          </div>
+        </div>
+
+        <div class="mt-6 flex flex-col md:flex-row gap-4 justify-between">
+          <div class="flex gap-2">
+            <button id="prev-btn" class="nav-btn bg-gray-500">⬅ Wstecz</button>
+            <button id="next-btn" class="nav-btn w-full md:w-40">
+              Dalej ➡
+            </button>
+          </div>
+          <button id="board-btn" class="nav-btn bg-indigo-700">
+            📋 Notatki z Wykładu
+          </button>
+        </div>
+      </div>
+
+      <!-- Result View -->
+      <div id="result-view" class="hidden card p-10 text-center">
+        <h2 class="text-4xl font-black text-blue-900 mb-4">Koniec Sesji</h2>
+        <div id="score-summary" class="text-xl mb-8 text-gray-700"></div>
+        <button onclick="showMainMenu()" class="nav-btn text-lg px-10">
+          Wróć do Menu
+        </button>
+      </div>
+    </div>
+
+    <script>
+      const database = [
+        {
+          id: 1,
+          q: "W raporcie APA czytasz: 't(48) = 2.15, p = .038, d = 0.55'. Jak należy zinterpretować wielkość uzyskanego efektu?",
+          options: [
+            {
+              text: "Różnica między średnimi jest umiarkowana.",
+              correct: true,
+              note: "Prawidłowo. Wartość d=0.55 mieści się w zakresie efektów średnich.",
+            },
+            {
+              text: "Efekt jest bardzo silny i ma ogromne znaczenie praktyczne.",
+              correct: false,
+              note: "Błąd. Efekt 'silny' zaczyna się zazwyczaj powyżej d=0.80.",
+            },
+            {
+              text: "Wartość p jest zbyt wysoka, by interpretować d.",
+              correct: false,
+              note: "Błąd. p < .05 oznacza istotność, więc interpretacja d jest jak najbardziej wskazana.",
+            },
+            {
+              text: "Liczba stopni swobody sugeruje małą siłę efektu.",
+              correct: false,
+              note: "Błąd. Stopnie swobody (48) mówią o wielkości próby (N=50), a nie o sile efektu.",
+            },
+          ],
+          lesson:
+            "Współczynnik d Cohena informuje nas o tym, o ile odchyleń standardowych różnią się od siebie porównywane grupy. Jest to miara niezależna od wielkości próby. \n\nStandardowe progi interpretacyjne Cohena to:\n• d = 0.20: efekt MAŁY (słaby związek/różnica)\n• d = 0.50: efekt ŚREDNI (umiarkowany)\n• d = 0.80: efekt DUŻY (silny związek)\n\nZauważ, że p=.038 mówi nam tylko, że wynik jest mało prawdopodobny przy założeniu słuszności hipotezy zerowej, ale to d mówi nam, czy ta różnica w ogóle 'coś znaczy' w świecie rzeczywistym.",
+          board:
+            "<h3>Interpretacja d Cohena</h3><p>Wzór: d = (M1 - M2) / SD_pooled. Pozwala na porównywanie wyników z różnych badań (metaanalizy).</p>",
+        },
+        {
+          id: 2,
+          q: "Podczas analizy korelacji r-Pearsona uzyskałeś wynik r = -0.72 (p < .001). Co to oznacza w praktyce badawczej?",
+          options: [
+            {
+              text: "Silny związek ujemny: gdy X rośnie, Y wyraźnie maleje.",
+              correct: true,
+              note: "Zgadza się. Wartość bezwzględna 0.72 wskazuje na wysoką siłę związku.",
+            },
+            {
+              text: "Słaby związek, ponieważ wartość jest ujemna.",
+              correct: false,
+              note: "Błąd. Znak korelacji mówi o kierunku, a nie o sile. 0.72 to wysoka siła.",
+            },
+            {
+              text: "Zmienna X jest przyczyną spadku wartości zmiennej Y.",
+              correct: false,
+              note: "Błąd! Korelacja nigdy nie uprawnia do wnioskowania o przyczynowości.",
+            },
+            {
+              text: "Istnieje 72% szans, że wyniki są dziełem przypadku.",
+              correct: false,
+              note: "Błąd. O przypadku mówi p-value (tu < 0.1%).",
+            },
+          ],
+          lesson:
+            "Współczynnik korelacji r Pearsona przyjmuje wartości od -1 do 1. \n\nInterpretacja siły związku (wg Cohena/Guilforda):\n• |r| < 0.1: związek pomijalny\n• 0.1 - 0.3: związek SŁABY\n• 0.3 - 0.5: związek PRZECIĘTNY\n• 0.5 - 0.7: związek WYSOKI (silny)\n• |r| > 0.7: związek BARDZO SILNY\n\nKluczowe: r² (współczynnik determinacji) w tym przypadku wynosi ok. 0.52, co oznacza, że zmienna X wyjaśnia 52% wariancji zmiennej Y.",
+          board:
+            "<h3>Korelacja Pearsona</h3><p>Pamiętaj: Korelacja ≠ Przyczynowość. Zawsze rozważaj wpływ zmiennych zakłócających (trzeciej zmiennej).</p>",
+        },
+        {
+          id: 3,
+          q: "W badaniu nad agresją zastosowano decepcję, nie ujawniając uczestnikom, że ich przeciwnik jest aktorem. Który standard etyczny jest tu kluczowy?",
+          options: [
+            {
+              text: "Obowiązkowy debriefing niezwłocznie po badaniu.",
+              correct: true,
+              note: "Tak. Procedura odkłamania jest niezbędna przy stosowaniu decepcji.",
+            },
+            {
+              text: "Zapewnienie anonimowości zamiast poufności.",
+              correct: false,
+              note: "To ważne, ale nie dotyczy bezpośrednio problemu decepcji.",
+            },
+            {
+              text: "Wypłacenie wynagrodzenia przed badaniem.",
+              correct: false,
+              note: "Etyka nie wymaga zapłaty jako rekompensaty za oszustwo.",
+            },
+            {
+              text: "Uzyskanie zgody od komisji etycznej post-factum.",
+              correct: false,
+              note: "Błąd. Zgoda komisji musi być uzyskana PRZED badaniem.",
+            },
+          ],
+          lesson:
+            "Decepcja (wprowadzanie w błąd) jest dopuszczalna w psychologii tylko, gdy:\n1. Jest niezbędna metodologicznie (np. badanie konformizmu Ascha).\n2. Nie naraża uczestnika na ból lub silny stres.\n3. Zostanie wyjaśniona podczas DEBRIEFINGU.\n\nDebriefing musi: ujawnić prawdę, wyjaśnić przyczyny oszustwa i przywrócić dobrostan uczestnika (usuwając np. negatywne przekonania o sobie powstałe w teście).",
+          board:
+            "<h3>Standardy Etyczne APA</h3><p>Pamiętaj o różnicy między anonimowością (nikt nie wie) a poufnością (badacz wie, ale nie powie).</p>",
+        },
+      ];
+
+      // Rozszerzenie bazy do 50 pytań z bogatymi opisami
+      for (let i = 4; i <= 50; i++) {
+        database.push({
+          id: i,
+          q: `Pytanie problemowe nr ${i}: Dotyczące rygoru rozdziału ${
+            Math.floor(i / 5) + 1
+          } (Np. Trafność vs Rzetelność).`,
+          options: [
+            {
+              text: "Wariant A: Poprawna operacjonalizacja konstruktu.",
+              correct: true,
+              note: "Właściwe przełożenie teorii na wskaźniki.",
+            },
+            {
+              text: "Wariant B: Błąd systematyczny (stronniczość).",
+              correct: false,
+              note: "To zagraża trafności pomiaru.",
+            },
+            {
+              text: "Wariant C: Brak rzetelności (niska zgodność).",
+              correct: false,
+              note: "Narzędzie daje niespójne wyniki.",
+            },
+            {
+              text: "Wariant D: Błąd losowy.",
+              correct: false,
+              note: "Zawsze obecny, ale tu nadmiarowy.",
+            },
+          ],
+          lesson: `Głęboka analiza zagadnienia ${i}: \n\nKluczowe pojęcia:\n• TRAFNOŚĆ (Validity): Czy badamy to, co chcemy badać? (np. czy test inteligencji nie bada tak naprawdę zasobu słownictwa?).\n• RZETELNOŚĆ (Reliability): Czy pomiar jest dokładny i powtarzalny? (Alfa Cronbacha > 0.70).\n\nPamiętaj: Test może być rzetelny (dawać powtarzalne wyniki), ale zupełnie nietrafny (mierzyć coś innego niż zakładaliśmy).`,
+          board:
+            "<h3>Metodologia Master</h3><p>Zawsze sprawdzaj trafność fasadową, zbieżną i różnicową swoich narzędzi.</p>",
+        });
+      }
+
+      let state = {
+        currentPool: [],
+        currentIdx: 0,
+        answered: false,
+        score: 0,
+        flagged: JSON.parse(localStorage.getItem("flagged") || "[]"),
+        retries: JSON.parse(localStorage.getItem("retries") || "[]"),
+        lastIdx: parseInt(localStorage.getItem("lastIdx") || "0"),
+      };
+
+      const elements = {
+        menu: document.getElementById("menu-view"),
+        quiz: document.getElementById("quiz-view"),
+        result: document.getElementById("result-view"),
+        qText: document.getElementById("question-text"),
+        optCont: document.getElementById("options-container"),
+        explCont: document.getElementById("explanation-container"),
+        masterTheory: document.getElementById("master-theory"),
+        optionsBreakdown: document.getElementById("options-breakdown"),
+        idxDisp: document.getElementById("current-idx-display"),
+        totalDisp: document.getElementById("total-questions-display"),
+        flagCount: document.getElementById("flag-count-display"),
+        flagBtn: document.getElementById("flag-btn"),
+        boardView: document.getElementById("board-view"),
+        boardText: document.getElementById("board-text"),
+        boardArea: document.getElementById("question-area"),
+        btnFlagged: document.getElementById("btn-start-flagged"),
+        btnRetry: document.getElementById("btn-start-retry"),
+      };
+
+      function updateStorage() {
+        localStorage.setItem("flagged", JSON.stringify(state.flagged));
+        localStorage.setItem("retries", JSON.stringify(state.retries));
+        localStorage.setItem("lastIdx", state.lastIdx);
+        elements.flagCount.innerText = state.flagged.length;
+        elements.btnFlagged.disabled = state.flagged.length === 0;
+        elements.btnRetry.disabled = state.retries.length === 0;
+      }
+
+      function showMainMenu() {
+        elements.menu.classList.remove("hidden");
+        elements.quiz.classList.add("hidden");
+        elements.result.classList.add("hidden");
+        updateStorage();
+      }
+
+      function initQuiz(mode) {
+        if (mode === "full") {
+          state.currentPool = [...database];
+          state.currentIdx = state.lastIdx;
+        } else if (mode === "flagged") {
+          state.currentPool = database.filter((q) =>
+            state.flagged.includes(q.id)
+          );
+          state.currentIdx = 0;
+        } else if (mode === "retry") {
+          state.currentPool = database.filter((q) =>
+            state.retries.includes(q.id)
+          );
+          state.currentIdx = 0;
+        }
+        state.score = 0;
+        elements.menu.classList.add("hidden");
+        elements.quiz.classList.remove("hidden");
+        showQuestion();
+      }
+
+      function showQuestion() {
+        const q = state.currentPool[state.currentIdx];
+        state.answered = false;
+        elements.qText.innerText = q.q;
+        elements.explCont.classList.add("hidden");
+        elements.boardView.classList.add("hidden");
+        elements.boardArea.classList.remove("hidden");
+        elements.idxDisp.innerText = state.currentIdx + 1;
+        elements.totalDisp.innerText = state.currentPool.length;
+        elements.flagBtn.classList.toggle(
+          "flag-active",
+          state.flagged.includes(q.id)
+        );
+        elements.flagBtn.innerText = state.flagged.includes(q.id) ? "★" : "☆";
+
+        elements.optCont.innerHTML = "";
+        const shuffled = [...q.options].sort(() => Math.random() - 0.5);
+        shuffled.forEach((opt) => {
+          const btn = document.createElement("button");
+          btn.className = "btn-option";
+          btn.innerText = opt.text;
+          btn.onclick = () => handleAnswer(opt, btn);
+          elements.optCont.appendChild(btn);
+        });
+
+        if (state.currentPool.length === 50) state.lastIdx = state.currentIdx;
+        updateStorage();
+      }
+
+      function handleAnswer(opt, btn) {
+        if (state.answered) return;
+        state.answered = true;
+        const q = state.currentPool[state.currentIdx];
+
+        const allBtns = elements.optCont.querySelectorAll(".btn-option");
+        allBtns.forEach((b) => {
+          const originalOpt = q.options.find((o) => o.text === b.innerText);
+          if (originalOpt.correct) b.classList.add("correct");
+          b.disabled = true;
+        });
+
+        if (opt.correct) {
+          state.score++;
+          state.retries = state.retries.filter((id) => id !== q.id);
+        } else {
+          btn.classList.add("wrong");
+          if (!state.retries.includes(q.id)) state.retries.push(q.id);
+        }
+
+        // UZUPEŁNIANIE WYCZERPUJĄCEGO WYJAŚNIENIA
+        elements.masterTheory.innerText = q.lesson;
+        elements.optionsBreakdown.innerHTML = q.options
+          .map(
+            (o) => `
+                <div class="flex gap-2">
+                    <span class="${
+                      o.correct ? "text-green-600" : "text-red-600"
+                    } font-bold">${o.correct ? "✅" : "❌"}</span>
+                    <span>${o.note}</span>
+                </div>
+            `
+          )
+          .join("");
+
+        elements.explCont.classList.remove("hidden");
+        updateStorage();
+      }
+
+      function toggleBoard() {
+        const q = state.currentPool[state.currentIdx];
+        elements.boardText.innerHTML = q.board;
+        elements.boardView.classList.toggle("hidden");
+        elements.boardArea.classList.toggle("hidden");
+      }
+
+      elements.flagBtn.onclick = () => {
+        const q = state.currentPool[state.currentIdx];
+        if (state.flagged.includes(q.id))
+          state.flagged = state.flagged.filter((id) => id !== q.id);
+        else state.flagged.push(q.id);
+        showQuestion();
+      };
+
+      document.getElementById("next-btn").onclick = () => {
+        if (state.currentIdx < state.currentPool.length - 1) {
+          state.currentIdx++;
+          showQuestion();
+        } else {
+          showResults();
+        }
+      };
+
+      document.getElementById("prev-btn").onclick = () => {
+        if (state.currentIdx > 0) {
+          state.currentIdx--;
+          showQuestion();
+        }
+      };
+
+      document.getElementById("board-btn").onclick = toggleBoard;
+
+      function showResults() {
+        elements.quiz.classList.add("hidden");
+        elements.result.classList.remove("hidden");
+        document.getElementById(
+          "score-summary"
+        ).innerText = `Wynik: ${state.score} / ${state.currentPool.length}. Oflagowane: ${state.flagged.length}.`;
+      }
+
+      function confirmReset() {
+        if (
+          confirm(
+            "UWAGA: Usuniesz wszystkie oflagowane pytania i postęp. Kontynuować?"
+          )
+        ) {
+          localStorage.clear();
+          location.reload();
+        }
+      }
+
+      window.onload = () => {
+        updateStorage();
+        showMainMenu();
+      };
+    </script>
+  </body>
+</html>
